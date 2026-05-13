@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô Phỏng Kiến Trúc 3D</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Canvas được inject bởi renderer.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Minimap -->
+    <canvas id="minimap"></canvas>
+
+    <!-- Topbar -->
+    <div id="topbar">
+      <h1 id="app-title">🏠 Kiến Trúc 3D</h1>
+      <div id="room-tabs">
+        <button class="room-tab active" data-room="bedroom">Phòng Ngủ</button>
+        <button class="room-tab" data-room="living">Phòng Khách</button>
+        <button class="room-tab" data-room="kitchen">Phòng Bếp</button>
+      </div>
+      <div id="topbar-right">
+        <button id="btn-firstperson" class="top-btn">👁 First Person</button>
+        <button id="btn-orbit" class="top-btn active">🔄 Orbit</button>
+      </div>
+    </div>
+
+    <!-- Sidebar trái -->
+    <div id="sidebar">
+      <div class="sidebar-section" id="section-lighting">
+        <div class="section-title">💡 Ánh Sáng</div>
+
+        <div class="ctrl-row">
+          <span class="ctrl-label">Ambient</span>
+          <input type="range" id="sl-ambient" min="0" max="100" value="40" />
+          <span class="ctrl-value" id="val-ambient">40</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-label">Point</span>
+          <input type="range" id="sl-point" min="0" max="100" value="80" />
+          <span class="ctrl-value" id="val-point">80</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-label">Direction</span>
+          <input type="range" id="sl-dir" min="0" max="100" value="50" />
+          <span class="ctrl-value" id="val-dir">50</span>
+        </div>
+
+        <div class="ctrl-row">
+          <span class="ctrl-label">Màu đèn</span>
+          <input type="color" id="light-color" value="#ffddaa" />
+        </div>
+
+        <div class="btn-row">
+          <button class="btn active" id="btn-shadow">Bóng đổ: BẬT</button>
+          <button class="btn active" id="btn-daynight">☀️ Ngày</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="section-wall">
+        <div class="section-title">🎨 Màu Tường</div>
+        <div class="color-grid" id="wall-colors"></div>
+      </div>
+
+      <div class="sidebar-section" id="section-floor">
+        <div class="section-title">🖼 Texture Sàn</div>
+        <div class="btn-row">
+          <button class="btn active" id="btn-tex-wood">Gỗ</button>
+          <button class="btn" id="btn-tex-tile">Gạch</button>
+          <button class="btn" id="btn-tex-carpet">Thảm</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="section-transform">
+        <div class="section-title">🔄 Biến Đổi</div>
+        <div class="btn-row">
+          <button class="btn active" id="btn-translate">Tịnh tiến</button>
+          <button class="btn" id="btn-rotate">Xoay</button>
+          <button class="btn" id="btn-scale">Tỉ lệ</button>
+        </div>
+        <p class="hint-text">Click đồ vật để chọn</p>
+      </div>
+
+      <div class="sidebar-section" id="section-anim">
+        <div class="section-title">🎞 Animation</div>
+        <div class="btn-row">
+          <button class="btn active" id="btn-door-anim">Cửa mở/đóng</button>
+          <button class="btn active" id="btn-fan-anim">Quạt: BẬT</button>
+        </div>
+        <div class="btn-row" style="margin-top:6px">
+          <button class="btn active" id="btn-scene-anim">Scene Anim: BẬT</button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-title">💾 Thiết Kế</div>
+        <div class="btn-row">
+          <button class="btn" id="btn-save">Lưu JSON</button>
+          <button class="btn" id="btn-load">Tải JSON</button>
+        </div>
+        <input type="file" id="load-file" accept=".json" style="display:none" />
+      </div>
+    </div>
+
+    <!-- Panel phải - keyboard hints -->
+    <div id="right-panel">
+      <div class="section-title">⌨️ Điều Khiển</div>
+      <div class="key-hint"><span class="key">Chuột phải</span><span class="key-desc">Xoay camera</span></div>
+      <div class="key-hint"><span class="key">Scroll</span><span class="key-desc">Zoom</span></div>
+      <div class="key-hint"><span class="key">W A S D</span><span class="key-desc">Di chuyển FP</span></div>
+      <div class="key-hint"><span class="key">Click</span><span class="key-desc">Chọn đồ vật</span></div>
+      <hr style="border-color:rgba(255,255,255,0.08);margin:8px 0"/>
+      <div class="key-hint"><span class="key">Q / E</span><span class="key-desc">X trục</span></div>
+      <div class="key-hint"><span class="key">R / F</span><span class="key-desc">Y trục</span></div>
+      <div class="key-hint"><span class="key">Z / X</span><span class="key-desc">Z trục</span></div>
+      <hr style="border-color:rgba(255,255,255,0.08);margin:8px 0"/>
+      <div class="key-hint"><span class="key">ESC</span><span class="key-desc">Bỏ chọn</span></div>
+    </div>
+
+    <!-- Status bar -->
+    <div id="statusbar">
+      Phòng: <span id="stat-room">Phòng Ngủ</span>
+      &nbsp;|&nbsp; Chế độ: <span id="stat-mode">Tịnh tiến</span>
+      &nbsp;|&nbsp; Đã chọn: <span id="stat-selected">—</span>
+      &nbsp;|&nbsp; FPS: <span id="stat-fps">60</span>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay">
+      <div class="loader-content">
+        <h2>Mô Phỏng Kiến Trúc 3D</h2>
+        <p id="loading-msg">Đang khởi tạo scene...</p>
+        <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
